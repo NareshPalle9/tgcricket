@@ -22,6 +22,29 @@
   }), { rootMargin: '-45% 0px -50% 0px' });
   links.forEach(l => { const t = $(l.getAttribute('href')); if (t) spy.observe(t); });
 
+  // Hero image slideshow
+  const startHeroSlideshow = () => {
+    const heroSlides = $$('.hero-slide');
+    if (heroSlides.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let heroSlideIndex = heroSlides.findIndex(slide => slide.classList.contains('active'));
+    if (heroSlideIndex < 0) heroSlideIndex = 0;
+
+    const preloadNextSlide = () => {
+      const nextSlide = heroSlides[(heroSlideIndex + 1) % heroSlides.length];
+      if (!nextSlide.hasAttribute('src')) nextSlide.src = nextSlide.dataset.src;
+    };
+
+    window.setTimeout(preloadNextSlide, 1000);
+    window.setInterval(() => {
+      heroSlides[heroSlideIndex].classList.remove('active');
+      heroSlideIndex = (heroSlideIndex + 1) % heroSlides.length;
+      heroSlides[heroSlideIndex].classList.add('active');
+      window.setTimeout(preloadNextSlide, 1000);
+    }, 3000);
+  };
+  startHeroSlideshow();
+
   // Reveal on scroll
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
@@ -44,11 +67,13 @@
 
   // Gallery filter
   const items = $$('.g-item');
-  $$('.filter').forEach(btn => btn.addEventListener('click', () => {
-    $$('.filter').forEach(b => b.classList.toggle('active', b === btn));
-    $('#galleryGrid').classList.toggle('filtered', btn.dataset.filter !== 'all');
-    items.forEach(i => i.classList.toggle('hide', btn.dataset.filter !== 'all' && i.dataset.cat !== btn.dataset.filter));
-  }));
+  const applyGalleryFilter = filter => {
+    $$('.filter').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+    $('#galleryGrid').classList.toggle('filtered', filter !== 'all');
+    items.forEach(i => i.classList.toggle('hide', filter !== 'all' && i.dataset.cat !== filter));
+  };
+  $$('.filter').forEach(btn => btn.addEventListener('click', () => applyGalleryFilter(btn.dataset.filter)));
+  applyGalleryFilter('matches');
 
   // Lightbox
   const lb = $('#lightbox'), lbImg = $('#lbImg'), lbCap = $('#lbCap');
